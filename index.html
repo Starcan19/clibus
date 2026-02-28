@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLI BUS - Terminal Manager</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Consolas&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #000000;
+            --bg-panel: #0d1117;
+            --bg-header: #161b22;
+            --border-color: #30363d;
+            --text-primary: #ffffff;
+            --text-secondary: #8b949e;
+            --accent-blue: #58a6ff;
+            --accent-green: #3fb950;
+            --accent-purple: #a371f7;
+            --accent-orange: #d29922;
+            --accent-red: #f85149;
+            --hover-bg: #21262d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Title Bar */
+        .title-bar {
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            -webkit-app-region: drag;
+            flex-shrink: 0;
+        }
+
+        .title-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            -webkit-app-region: no-drag;
+        }
+
+        .title-bar-icon {
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .title-bar-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+            -webkit-app-region: no-drag;
+        }
+
+        .window-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .window-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .window-btn.minimize { background: var(--accent-orange); }
+        .window-btn.maximize { background: var(--accent-green); }
+        .window-btn.close { background: var(--accent-red); }
+
+        /* Header */
+        .header {
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-shrink: 0;
+            -webkit-app-region: drag;
+        }
+
+        .header .no-drag {
+            -webkit-app-region: no-drag;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #ffd54f, #ffb300);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .shell-toggle {
+            display: flex;
+            gap: 2px;
+            background: var(--bg-dark);
+            padding: 3px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .shell-toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .shell-toggle-btn:hover {
+            color: var(--text-primary);
+            background: var(--hover-bg);
+        }
+
+        .shell-toggle-btn.active {
+            background: var(--accent-blue);
+            color: #000;
+            box-shadow: 0 2px 8px rgba(88, 166, 255, 0.3);
+        }
+
+        .shell-toggle-btn.admin-active {
+            background: var(--accent-green);
+            color: #000;
+            box-shadow: 0 2px 8px rgba(63, 185, 80, 0.3);
+        }
+
+        .yolo-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .yolo-toggle input {
+            accent-color: var(--accent-red);
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .yolo-toggle label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .yolo-toggle.active {
+            border-color: var(--accent-red);
+            box-shadow: 0 2px 8px rgba(248, 81, 73, 0.35);
+            background: rgba(248, 81, 73, 0.08);
+            color: var(--text-primary);
+        }
+
+        .folder-select-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .folder-select-btn:hover {
+            background: var(--hover-bg);
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .admin-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--accent-green);
+            padding: 6px 12px;
+            background: rgba(63, 185, 80, 0.15);
+            border-radius: 6px;
+            border: 1px solid rgba(63, 185, 80, 0.3);
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-red);
+        }
+
+        .status-dot.connected {
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .window-controls.compact {
+            gap: 6px;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .add-cli-btn {
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .add-cli-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .scan-cli-btn {
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 8px;
+        }
+
+        .scan-cli-btn:hover {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        /* CLI List */
+        .cli-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cli-group {
+            margin-bottom: 10px;
+        }
+
+        .cli-group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(48, 54, 61, 0.35);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 6px;
+        }
+
+        .cli-group-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .cli-group-arrow {
+            color: var(--text-secondary);
+            font-size: 12px;
+            transition: transform 0.2s;
+        }
+
+        .cli-group.collapsed .cli-group-arrow {
+            transform: rotate(-90deg);
+        }
+
+        .cli-group-items {
+            padding-left: 0;
+        }
+
+        .cli-group.collapsed .cli-group-items {
+            display: none;
+        }
+
+        .cli-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: grab;
+            transition: all 0.15s;
+            margin-bottom: 4px;
+            user-select: none;
+        }
+
+        .cli-item:hover {
+            background: var(--hover-bg);
+        }
+
+        .cli-item.active {
+            background: rgba(88, 166, 255, 0.15);
+            border: 1px solid rgba(88, 166, 255, 0.3);
+        }
+
+        .cli-item.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+            background: rgba(88, 166, 255, 0.3);
+            border: 1px dashed var(--accent-blue);
+        }
+
+        .cli-item.drag-over {
+            border-top: 2px solid var(--accent-blue);
+            background: rgba(88, 166, 255, 0.1);
+        }
+
+        .cli-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .cli-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cli-name {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cli-version {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .cli-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 1;
+        }
+
+        .cli-action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            user-select: none;
+        }
+
+        .cli-action-btn:hover {
+            background: var(--hover-bg);
+            color: var(--text-primary);
+        }
+
+        .cli-action-btn.install:hover { color: var(--accent-green); }
+        .cli-action-btn.run:hover { color: var(--accent-blue); }
+        .cli-action-btn.delete:hover {
+            color: var(--accent-red);
+            background: rgba(248, 81, 73, 0.1);
+        }
+
+        /* Terminal Panel */
+        .terminal-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-dark);
+            min-width: 0;
+        }
+
+        .terminal-header {
+            padding: 10px 16px;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .terminal-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .terminal-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .terminal-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .terminal-btn:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .terminal-btn.kill {
+            border-color: rgba(248, 81, 73, 0.3);
+            color: var(--accent-red);
+        }
+
+        .terminal-btn.kill:hover {
+            background: rgba(248, 81, 73, 0.1);
+            border-color: var(--accent-red);
+        }
+
+        .terminal-container {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+            background: #000000;
+            padding: 0;
+        }
+
+        #terminal {
+            height: 100%;
+            width: 100%;
+        }
+
+        .xterm {
+            height: 100%;
+        }
+
+        .xterm .xterm-viewport {
+            background-color: #000000 !important;
+            overflow-y: auto !important;
+        }
+
+        .xterm .xterm-screen,
+        .xterm .xterm-cursor-block {
+            background-color: #000000 !important;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px;
+            background: #000000;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .empty-state-text {
+            font-size: 13px;
+            max-width: 300px;
+            margin-bottom: 20px;
+        }
+
+        .start-terminal-btn {
+            background: var(--accent-blue);
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 32px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .start-terminal-btn:hover {
+            background: #4393e6;
+            transform: translateY(-1px);
+        }
+
+        /* Color classes */
+        .color-blue { background: rgba(88, 166, 255, 0.2); color: var(--accent-blue); }
+        .color-green { background: rgba(63, 185, 80, 0.2); color: var(--accent-green); }
+        .color-purple { background: rgba(163, 113, 247, 0.2); color: var(--accent-purple); }
+        .color-orange { background: rgba(210, 153, 34, 0.2); color: var(--accent-orange); }
+        .color-red { background: rgba(248, 81, 73, 0.2); color: var(--accent-red); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            width: 400px;
+            max-width: 90%;
+            transform: translateY(20px);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .modal-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-btn.cancel {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .modal-btn.cancel:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .modal-btn.confirm {
+            background: var(--accent-blue);
+            border: none;
+            color: #000;
+        }
+
+        .modal-btn.confirm:hover {
+            background: #4393e6;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .notification.success {
+            border-color: var(--accent-green);
+        }
+
+        .notification.error {
+            border-color: var(--accent-red);
+        }
+
+        .notification-icon {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left no-drag">
+                <div class="logo">
+                    <div class="logo-icon" aria-label="CLI BUS">🚌</div>
+                    <span>CLI BUS</span>
+                </div>
+            </div>
+            
+            <div class="header-right no-drag">
+                <div class="shell-toggle" id="shellToggle">
+                    <button class="shell-toggle-btn active" id="headerBtnCmd" onclick="switchShell('cmd')">CMD</button>
+                    <button class="shell-toggle-btn" id="headerBtnPs" onclick="switchShell('powershell')">PowerShell</button>
+                </div>
+                <div class="yolo-toggle" id="yoloToggle">
+                    <input type="checkbox" id="yoloCheckbox" aria-label="Yolo Modu">
+                    <label for="yoloCheckbox">Yolo Modu</label>
+                </div>
+                <button class="folder-select-btn" onclick="selectFolder()" title="Klasör Seç">
+                    <span>📁</span>
+                    <span>Klasör</span>
+                </button>
+                <div class="admin-badge" id="adminBadge">
+                    <span>⚡</span>
+                    <span>ADMIN</span>
+                </div>
+                <div class="status-badge">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Disconnected</span>
+                </div>
+                <div class="window-controls compact">
+                    <button class="window-btn minimize" onclick="minimizeWindow()" title="Küçült"></button>
+                    <button class="window-btn maximize" onclick="maximizeWindow()" title="Büyüt"></button>
+                    <button class="window-btn close" onclick="closeWindow()" title="Kapat"></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <span class="sidebar-title">CLI Yönetimi</span>
+                    <div>
+                        <button class="add-cli-btn" onclick="openAddModal()">+ Ekle</button>
+                        <button class="scan-cli-btn" onclick="scanInstalledPackages()">🔍 Tara</button>
+                    </div>
+                </div>
+                <div class="cli-list" id="cliList"></div>
+            </aside>
+
+            <!-- Terminal Panel -->
+            <main class="terminal-panel">
+                <div class="terminal-header">
+                    <div class="terminal-title">
+                        <span>💻</span>
+                        <span id="terminalTitle">Terminal</span>
+                    </div>
+                    <div class="terminal-actions">
+                        <button class="terminal-btn" onclick="clearTerminal()">🗑️ Clear</button>
+                        <button class="terminal-btn kill" onclick="killShell()">⏹️ Kill</button>
+                    </div>
+                </div>
+                <div class="terminal-container" id="terminalContainer">
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-state-icon">🖥️</div>
+                        <div class="empty-state-title">Terminal Hazır</div>
+                        <div class="empty-state-text">Gerçek terminal deneyimi için başlatın</div>
+                        <button class="start-terminal-btn" onclick="startTerminal()">Terminali Başlat</button>
+                    </div>
+                    <div id="terminal" style="display: none;"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add CLI Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <div class="modal-title">Yeni CLI Ekle</div>
+            <input type="text" class="modal-input" id="cliDisplayNameInput" placeholder="Görünen Ad (örn: TypeScript Compiler)">
+            <input type="text" class="modal-input" id="cliCommandInput" placeholder="Çalıştırma Komutu (örn: tsc)">
+            <input type="text" class="modal-input" id="cliInstallInput" placeholder="Install Komutu (örn: npm install -g typescript)">
+            
+            <div class="modal-type-selector">
+                <label class="type-option">
+                    <input type="radio" name="cliType" value="model" checked>
+                    <span>CLI Modeli</span>
+                </label>
+                <label class="type-option">
+                    <input type="radio" name="cliType" value="plugin">
+                    <span>Eklenti</span>
+                </label>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeAddModal()">İptal</button>
+                <button class="modal-btn confirm" onclick="addCLI()">Ekle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal" style="width: 350px;">
+            <div class="modal-title" style="color: var(--accent-red);">⚠️ Silme Onayı</div>
+            <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+                <strong id="deleteCliName" style="color: var(--text-primary);"></strong> silinecektir.<br>
+                Emin misiniz?
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeDeleteModal()">Hayır</button>
+                <button class="modal-btn confirm" style="background: var(--accent-red);" onclick="confirmDelete()">Evet, Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span class="notification-icon"></span>
+        <span class="notification-text"></span>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+    <script>
+        const { ipcRenderer, clipboard } = require('electron');
+
+        // CLI List
+        let cliList = JSON.parse(localStorage.getItem('cliList')) || [
+            { id: 1, name: 'Node.js', command: 'node', installCmd: null, version: '1.0.0', color: 'color-green' },
+            { id: 2, name: 'npm', command: 'npm', installCmd: null, version: '1.0.0', color: 'color-red' },
+            { id: 3, name: 'pnpm', command: 'pnpm', installCmd: 'npm install -g pnpm', version: '1.0.0', color: 'color-orange' },
+            { id: 4, name: 'TypeScript', command: 'tsc', installCmd: 'npm install -g typescript', version: '1.0.0', color: 'color-blue' },
+            { id: 5, name: 'Vue CLI', command: 'vue', installCmd: 'npm install -g @vue/cli', version: '1.0.0', color: 'color-green' },
+            { id: 6, name: 'NestJS', command: 'nest', installCmd: 'npm install -g @nestjs/cli', version: '1.0.0', color: 'color-red' },
+            { id: 7, name: 'Angular', command: 'ng', installCmd: 'npm install -g @angular/cli', version: '1.0.0', color: 'color-red' },
+            { id: 8, name: 'Expo', command: 'expo', installCmd: 'npm install -g expo-cli', version: '1.0.0', color: 'color-purple' },
+            { id: 9, name: 'Vite', command: 'vite', installCmd: 'npm install -g vite', version: '1.0.0', color: 'color-purple' },
+            { id: 10, name: 'Git', command: 'git', installCmd: null, version: '1.0.0', color: 'color-orange' },
+        ];
+        
+        let activeCLI = null;
+        let terminal = null;
+        let fitAddon = null;
+        let shellActive = false;
+        let currentShell = 'cmd';
+        let yoloMode = JSON.parse(localStorage.getItem('yoloMode') || 'false');
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCLIList();
+            setupIPCListeners();
+            updateShellButtons();
+            setupDragAndDrop();
+            bindYoloToggle();
+            applyYoloUI();
+            setTerminalTitle();
+        });
+
+        // Drag and Drop - Klasör sürükleme
+        function setupDragAndDrop() {
+            const appContainer = document.querySelector('.app-container');
+            
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!document.getElementById('dropOverlay')) {
+                    const overlay = document.createElement('div');
+                    overlay.id = 'dropOverlay';
+                    overlay.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: rgba(88, 166, 255, 0.2);
+                        border: 3px dashed var(--accent-blue);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 9999;
+                        pointer-events: none;
+                    `;
+                    overlay.innerHTML = `
+                        <div style="
+                            background: var(--bg-panel);
+                            padding: 30px 50px;
+                            border-radius: 12px;
+                            border: 1px solid var(--border-color);
+                            text-align: center;
+                        ">
+                            <div style="font-size: 48px; margin-bottom: 10px;">📁</div>
+                            <div style="font-size: 18px; font-weight: 600;">Klasörü Bırakın</div>
+                            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 5px;">
+                                Terminal bu dizinde açılacak
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(overlay);
+                }
+            });
+            
+            document.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const overlay = document.getElementById('dropOverlay');
+                if (overlay && !e.relatedTarget) {
+                    overlay.remove();
+                }
+            });
+            
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const overlay = document.getElementById('dropOverlay');
+                if (overlay) {
+                    overlay.remove();
+                }
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const file = files[0];
+                    const path = file.path;
+                    
+                    const fs = require('fs');
+                    const stats = fs.statSync(path);
+                    
+                    if (stats.isDirectory()) {
+                        openFolderInTerminal(path);
+                    } else {
+                        const parentDir = require('path').dirname(path);
+                        openFolderInTerminal(parentDir);
+                    }
+                }
+            });
+        }
+        
+        function openFolderInTerminal(folderPath) {
+            if (!shellActive) {
+                startTerminal();
+            }
+            
+            setTimeout(() => {
+                let cdCommand;
+                if (currentShell === 'powershell') {
+                    cdCommand = `cd "${folderPath}"\r`;
+                } else {
+                    cdCommand = `cd /d "${folderPath}"\r`;
+                }
+                ipcRenderer.send('shell-input', cdCommand);
+            }, 200);
+        }
+
+        function setupIPCListeners() {
+            ipcRenderer.on('shell-output', (event, data) => {
+                if (terminal) {
+                    terminal.write(data);
+                }
+            });
+
+            ipcRenderer.on('shell-exit', (event, code) => {
+                updateStatus(false);
+                if (terminal) {
+                    terminal.writeln(`\r\n\x1b[31m[Process exited with code ${code}]\x1b[0m`);
+                }
+            });
+
+            ipcRenderer.on('admin-status', (event, isAdmin) => {
+                const badge = document.getElementById('adminBadge');
+                const shellBtns = document.querySelectorAll('.shell-toggle-btn');
+                
+                if (isAdmin) {
+                    badge.style.display = 'flex';
+                    shellBtns.forEach(btn => {
+                        btn.classList.add('admin-active');
+                    });
+                } else {
+                    badge.style.display = 'none';
+                    shellBtns.forEach(btn => {
+                        btn.classList.remove('admin-active');
+                    });
+                }
+                
+                window.isAdminMode = isAdmin;
+            });
+
+            ipcRenderer.on('startup-folder', (event, folderPath) => {
+                console.log('Startup folder received:', folderPath);
+                openFolderInTerminal(folderPath);
+            });
+
+            ipcRenderer.on('selected-folder', (event, folderPath) => {
+                console.log('Selected folder:', folderPath);
+                openFolderInTerminal(folderPath);
+            });
+        }
+
+        function syncTerminalSize() {
+            if (!terminal || !fitAddon) {
+                return { cols: 100, rows: 30 };
+            }
+            fitAddon.fit();
+            const dims = fitAddon.proposeDimensions();
+            const cols = Math.max(80, dims?.cols || terminal.cols || 100);
+            const rows = Math.max(24, dims?.rows || terminal.rows || 30);
+            terminal.resize(cols, rows);
+            ipcRenderer.send('resize-shell', { cols, rows });
+            return { cols, rows };
+        }
+
+        function startTerminal() {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('terminal').style.display = 'block';
+            
+            if (!terminal) {
+                initTerminal();
+            }
+            
+            const { cols, rows } = syncTerminalSize();
+            ipcRenderer.send('start-shell', { shellType: currentShell, cols, rows });
+            shellActive = true;
+            updateStatus(true);
+            
+            document.getElementById('terminalTitle').textContent = 
+                currentShell === 'powershell' ? 'PowerShell' : 'CMD';
+            
+            setTimeout(() => syncTerminalSize(), 80);
+            setTimeout(() => syncTerminalSize(), 180);
+            
+            showNotification('Terminal başlatıldı', 'success');
+        }
+
+        function switchShell(shell) {
+            currentShell = shell;
+            updateShellButtons();
+            
+            if (shellActive) {
+                terminal.clear();
+                const { cols, rows } = syncTerminalSize();
+                ipcRenderer.send('start-shell', { shellType: shell, cols, rows });
+                document.getElementById('terminalTitle').textContent = 
+                    shell === 'powershell' ? 'PowerShell' : 'CMD';
+                setTimeout(() => syncTerminalSize(), 120);
+                showNotification(`${shell.toUpperCase()} aktif`, 'success');
+            } else {
+                startTerminal();
+            }
+        }
+
+        function updateShellButtons() {
+            const headerBtnCmd = document.getElementById('headerBtnCmd');
+            const headerBtnPs = document.getElementById('headerBtnPs');
+            
+            const isAdmin = window.isAdminMode;
+            const activeClass = isAdmin ? 'admin-active' : 'active';
+            
+            headerBtnCmd.classList.remove('active', 'admin-active');
+            headerBtnPs.classList.remove('active', 'admin-active');
+            
+            if (currentShell === 'cmd') {
+                headerBtnCmd.classList.add(activeClass);
+            } else {
+                headerBtnPs.classList.add(activeClass);
+            }
+        }
+
+        function initTerminal() {
+            terminal = new Terminal({
+                theme: {
+                    background: '#000000',
+                    foreground: '#c0c0c0',
+                    cursor: '#c0c0c0',
+                    cursorAccent: '#000000',
+                    selectionBackground: '#ffffff',
+                    selectionForeground: '#000000',
+                    black: '#000000',
+                    red: '#800000',
+                    green: '#008000',
+                    yellow: '#808000',
+                    blue: '#000080',
+                    magenta: '#800080',
+                    cyan: '#008080',
+                    white: '#c0c0c0',
+                    brightBlack: '#808080',
+                    brightRed: '#ff0000',
+                    brightGreen: '#00ff00',
+                    brightYellow: '#ffff00',
+                    brightBlue: '#0000ff',
+                    brightMagenta: '#ff00ff',
+                    brightCyan: '#00ffff',
+                    brightWhite: '#ffffff'
+                },
+                fontFamily: 'Consolas, "Courier New", "Lucida Console", monospace',
+                fontSize: 14,
+                fontWeight: 'normal',
+                fontWeightBold: 'bold',
+                lineHeight: 1.0,
+                letterSpacing: 0,
+                cursorBlink: false,
+                cursorStyle: 'block',
+                allowTransparency: false,
+                scrollback: 5000,
+                rightClickSelectsWord: true,
+                windowsMode: true,
+                convertEol: false,
+                disableStdin: false,
+                tabStopWidth: 8,
+                screenKeys: true,
+                useFlowControl: true,
+                macOptionIsMeta: false,
+                altClickMovesCursor: false,
+                rescaleOverlappingGlyphs: false,
+                rendererType: 'canvas'
+            });
+
+            fitAddon = new FitAddon.FitAddon();
+            terminal.loadAddon(fitAddon);
+            
+            const terminalEl = document.getElementById('terminal');
+            terminal.open(terminalEl);
+            
+            setTimeout(() => syncTerminalSize(), 50);
+            setTimeout(() => syncTerminalSize(), 150);
+
+            window.addEventListener('resize', () => {
+                if (fitAddon && shellActive) {
+                    syncTerminalSize();
+                }
+            });
+
+            terminal.onData((data) => {
+                if (shellActive) {
+                    ipcRenderer.send('shell-input', data);
+                }
+            });
+
+            terminal.attachCustomKeyEventHandler((e) => {
+                if (e.ctrlKey && e.key === 'c' && e.type === 'keydown') {
+                    if (terminal.hasSelection()) {
+                        const selection = terminal.getSelection();
+                        clipboard.writeText(selection);
+                        terminal.clearSelection();
+                        return false;
+                    }
+                }
+                
+                if (e.ctrlKey && e.key === 'v' && e.type === 'keydown') {
+                    const text = clipboard.readText();
+                    if (shellActive) {
+                        ipcRenderer.send('shell-input', text);
+                    }
+                    return false;
+                }
+                
+                return true;
+            });
+        }
+
+        function updateStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            if (connected) {
+                dot.classList.add('connected');
+                text.textContent = 'Shell Active';
+            } else {
+                dot.classList.remove('connected');
+                text.textContent = 'Disconnected';
+            }
+        }
+
+        let draggedItem = null;
+        let draggedIndex = null;
+        let groupState = {
+            models: true,
+            plugins: false
+        };
+
+        function getCliGroup(cli) {
+            if (cli.type) {
+                return cli.type === 'model' ? 'models' : 'plugins';
+            }
+
+            const text = `${cli.name} ${cli.command}`.toLowerCase();
+            const modelKeywords = [
+                'gemini', 'claude', 'qwen', 'chatgpt', 'gpt', 'copilot', 'cursor', 'opencode', 'iflow', 'trush', 'vs', 'openai'
+            ];
+            return modelKeywords.some(k => text.includes(k)) ? 'models' : 'plugins';
+        }
+
+        function escapeForAttr(value) {
+            if (!value) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function toggleGroup(groupKey) {
+            groupState[groupKey] = !groupState[groupKey];
+            renderCLIList();
+        }
+
+        function createGroupSection(groupKey, title, items, listEl) {
+            const groupEl = document.createElement('div');
+            groupEl.className = `cli-group ${groupState[groupKey] ? '' : 'collapsed'}`;
+
+            const header = document.createElement('div');
+            header.className = 'cli-group-header';
+            header.onclick = () => toggleGroup(groupKey);
+            header.innerHTML = `
+                <span class="cli-group-title">${title} (${items.length})</span>
+                <span class="cli-group-arrow">▼</span>
+            `;
+
+            const itemsEl = document.createElement('div');
+            itemsEl.className = 'cli-group-items';
+
+            items.forEach(({ cli, index }) => {
+                itemsEl.appendChild(createCliItem(cli, index));
+            });
+
+            groupEl.appendChild(header);
+            groupEl.appendChild(itemsEl);
+            listEl.appendChild(groupEl);
+        }
+
+        function createCliItem(cli, index) {
+            const item = document.createElement('div');
+            item.className = `cli-item ${activeCLI?.id === cli.id ? 'active' : ''}`;
+            item.draggable = true;
+            item.dataset.index = index;
+            item.dataset.id = cli.id;
+
+            item.onclick = () => {
+                if (!item.classList.contains('dragging')) {
+                    selectCLI(cli);
+                }
+            };
+
+            item.addEventListener('dragstart', (e) => {
+                draggedItem = item;
+                draggedIndex = index;
+                item.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', index);
+            });
+
+            item.addEventListener('dragend', () => {
+                item.classList.remove('dragging');
+                draggedItem = null;
+                draggedIndex = null;
+                document.querySelectorAll('.cli-item').forEach(el => el.classList.remove('drag-over'));
+            });
+
+            item.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (draggedItem && draggedItem !== item) {
+                    item.classList.add('drag-over');
+                }
+            });
+
+            item.addEventListener('dragleave', () => {
+                item.classList.remove('drag-over');
+            });
+
+            item.addEventListener('drop', (e) => {
+                e.preventDefault();
+                item.classList.remove('drag-over');
+                if (draggedItem && draggedItem !== item) {
+                    const dropIndex = parseInt(item.dataset.index, 10);
+                    reorderCLI(draggedIndex, dropIndex);
+                }
+            });
+
+            const safeName = escapeForAttr(cli.name);
+            const safeCommand = escapeForAttr(cli.command);
+            const safeInstall = cli.installCmd ? `'${escapeForAttr(cli.installCmd)}'` : 'null';
+
+            item.innerHTML = `
+                <div class="cli-icon ${cli.color}" draggable="false">${cli.name.charAt(0)}</div>
+                <div class="cli-info" draggable="false">
+                    <div class="cli-name">${cli.name}</div>
+                    <div class="cli-version">${cli.command}</div>
+                </div>
+                <div class="cli-actions" draggable="false">
+                    <button class="cli-action-btn install" draggable="false" onclick="event.stopPropagation(); installFromMenu('${safeName}', '${safeCommand}', ${safeInstall})" title="Kur">📥</button>
+                    <button class="cli-action-btn run" draggable="false" onclick="event.stopPropagation(); runCLI('${safeCommand}')" title="Çalıştır">▶</button>
+                    <button class="cli-action-btn delete" draggable="false" onclick="event.stopPropagation(); deleteCLI(${cli.id})" title="Sil">✕</button>
+                </div>
+            `;
+
+            return item;
+        }
+
+        function renderCLIList() {
+            const cliListEl = document.getElementById('cliList');
+            cliListEl.innerHTML = '';
+
+            const models = [];
+            const plugins = [];
+
+            cliList.forEach((cli, index) => {
+                const grouped = { cli, index };
+                if (getCliGroup(cli) === 'models') {
+                    models.push(grouped);
+                } else {
+                    plugins.push(grouped);
+                }
+            });
+
+            createGroupSection('models', 'CLI Modeller', models, cliListEl);
+            createGroupSection('plugins', 'Eklentiler', plugins, cliListEl);
+        }
+
+        function reorderCLI(fromIndex, toIndex) {
+            if (fromIndex === toIndex) return;
+            const [movedItem] = cliList.splice(fromIndex, 1);
+            cliList.splice(toIndex, 0, movedItem);
+            saveCLIList();
+            renderCLIList();
+            showNotification('Sıralama güncellendi', 'success');
+        }
+
+        function installFromMenu(name, command, installCmd) {
+            if (!shellActive) {
+                startTerminal();
+            }
+            
+            setTimeout(() => {
+                const cmd = installCmd || `npm install -g ${command}`;
+                ipcRenderer.send('shell-input', `${cmd}\r`);
+            }, 150);
+        }
+
+        function selectCLI(cli) {
+            activeCLI = cli;
+            renderCLIList();
+            
+            if (!shellActive) {
+                startTerminal();
+            }
+            showNotification(`${cli.name} seçildi`, 'success');
+        }
+
+        function runCLI(command) {
+            if (!shellActive) {
+                startTerminal();
+            }
+            
+            setTimeout(() => {
+                ipcRenderer.send('shell-input', `${command}\r`);
+            }, 200);
+        }
+
+        function clearTerminal() {
+            if (terminal) {
+                terminal.clear();
+            }
+        }
+
+        function killShell() {
+            if (shellActive) {
+                ipcRenderer.send('kill-shell');
+                shellActive = false;
+                updateStatus(false);
+                showNotification('Shell sonlandırıldı', 'success');
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.add('active');
+            document.getElementById('cliDisplayNameInput').focus();
+            const radios = document.getElementsByName('cliType');
+            if (radios.length > 0) radios[0].checked = true;
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('active');
+            document.getElementById('cliDisplayNameInput').value = '';
+            document.getElementById('cliCommandInput').value = '';
+            document.getElementById('cliInstallInput').value = '';
+        }
+
+        function addCLI() {
+            const displayName = document.getElementById('cliDisplayNameInput').value.trim();
+            const command = document.getElementById('cliCommandInput').value.trim();
+            const installCmd = document.getElementById('cliInstallInput').value.trim();
+            
+            if (!displayName || !command) {
+                showNotification('Lütfen görünen ad ve komutu doldurun', 'error');
+                return;
+            }
+            
+            const selectedType = document.querySelector('input[name="cliType"]:checked').value;
+
+            const colors = ['color-blue', 'color-green', 'color-purple', 'color-orange', 'color-red'];
+            const newCLI = {
+                id: Date.now(),
+                name: displayName,
+                command,
+                installCmd: installCmd || null,
+                version: '1.0.0',
+                color: colors[Math.floor(Math.random() * colors.length)],
+                type: selectedType
+            };
+            
+            cliList.push(newCLI);
+            saveCLIList();
+            renderCLIList();
+            closeAddModal();
+            showNotification(`${displayName} eklendi`, 'success');
+        }
+
+        let cliToDelete = null;
+
+        function deleteCLI(id) {
+            const cli = cliList.find(c => c.id === id);
+            if (!cli) return;
+            
+            cliToDelete = id;
+            document.getElementById('deleteCliName').textContent = cli.name;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            cliToDelete = null;
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        function confirmDelete() {
+            if (cliToDelete === null) return;
+            
+            const cliName = cliList.find(c => c.id === cliToDelete)?.name || 'CLI';
+            
+            cliList = cliList.filter(cli => cli.id !== cliToDelete);
+            if (activeCLI?.id === cliToDelete) {
+                activeCLI = null;
+            }
+            saveCLIList();
+            renderCLIList();
+            closeDeleteModal();
+            showNotification(`${cliName} silindi`, 'success');
+        }
+
+        function saveCLIList() {
+            localStorage.setItem('cliList', JSON.stringify(cliList));
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const icon = notification.querySelector('.notification-icon');
+            const text = notification.querySelector('.notification-text');
+            
+            notification.className = `notification ${type}`;
+            icon.textContent = type === 'success' ? '✓' : '✕';
+            text.textContent = message;
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function bindYoloToggle() {
+            const checkbox = document.getElementById('yoloCheckbox');
+            const toggle = document.getElementById('yoloToggle');
+            if (!checkbox || !toggle) return;
+            checkbox.checked = !!yoloMode;
+            toggle.classList.toggle('active', !!yoloMode);
+            checkbox.addEventListener('change', (e) => {
+                setYoloMode(e.target.checked);
+            });
+        }
+
+        function setYoloMode(value) {
+            yoloMode = !!value;
+            localStorage.setItem('yoloMode', JSON.stringify(yoloMode));
+            applyYoloUI();
+            setTerminalTitle();
+            showNotification(yoloMode ? 'Yolo Modu aktif' : 'Yolo Modu kapalı', 'success');
+        }
+
+        function applyYoloUI() {
+            const toggle = document.getElementById('yoloToggle');
+            const checkbox = document.getElementById('yoloCheckbox');
+            if (toggle) toggle.classList.toggle('active', !!yoloMode);
+            if (checkbox) checkbox.checked = !!yoloMode;
+        }
+
+        function setTerminalTitle() {
+            const el = document.getElementById('terminalTitle');
+            if (!el) return;
+            const shellName = currentShell === 'powershell' ? 'PowerShell' : 'CMD';
+            const yoloSuffix = yoloMode ? ' • YOLO' : '';
+            el.textContent = `${shellName}${yoloSuffix}`;
+        }
+
+        function minimizeWindow() {
+            ipcRenderer.send('minimize-window');
+        }
+
+        function maximizeWindow() {
+            ipcRenderer.send('maximize-window');
+        }
+
+        function closeWindow() {
+            ipcRenderer.send('close-window');
+        }
+
+        function scanInstalledPackages() {
+            showNotification('Paketler taranıyor...', 'success');
+            
+            if (!shellActive) {
+                startTerminal();
+            }
+            
+            setTimeout(() => {
+                ipcRenderer.send('shell-input', 'npm list -g --depth=0\r');
+            }, 200);
+        }
+
+        function selectFolder() {
+            ipcRenderer.send('select-folder');
+        }
+    </script>
+</body>
+</html>
