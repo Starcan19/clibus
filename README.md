@@ -1,69 +1,210 @@
 # CLI BUS
 
-Electron-based terminal manager that wraps multiple CLI tools (Node, npm, pnpm, Vite, Vue CLI, NestJS, Angular, Expo, Git, and AI model CLIs) in one window using `node-pty` for pseudo-terminal support.
+Electron tabanlı çoklu terminal yöneticisi - Node, npm, pnpm, Vite, Vue CLI, NestJS, Angular, Expo, Git ve AI model CLI'larını tek pencerede çalıştırır. `node-pty` ile pseudo-terminal desteği sunar.
 
-## Features
-- Single-window terminal with copy/paste context menu and frameless window chrome.
-- Auto-elevate on Windows if not running as Administrator.
-- Drag-and-drop or context-menu start in a chosen folder (startup folder is sent to the renderer).
-- Built-in command palette/list seeded with common CLIs; uses `node-pty` when available, falls back gracefully.
-- Right-click shortcuts for common commands; multi-model placeholders (Claude, Gemini, ChatGPT) ready for wiring.
+[![Electron](https://img.shields.io/badge/Electron-28+-blue.svg)](https://www.electronjs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## Requirements
-- Node.js 18+ (Electron 28).
-- npm (comes with Node). pnpm optional.
-- Windows tested; Linux/macOS should work, but auto-elevate is Windows-only.
+## İçindekiler
 
-## Setup
+- [Özellikler](#özellikler)
+- [Gereksinimler](#gereksinimler)
+- [Kurulum](#kurulum)
+- [Kullanım](#kullanım)
+- [Kimi CLI Entegrasyonu](#kimi-cli-entegrasyonu)
+- [Klavye Kısayolları](#klavye-kısayolları)
+- [Derleme](#derleme)
+- [Sorun Giderme](#sorun-giderme)
+- [Proje Yapısı](#proje-yapısı)
+- [Katkıda Bulunma](#katkıda-bulunma)
+- [Lisans](#lisans)
+
+## Özellikler
+
+| Özellik | Açıklama |
+|---------|----------|
+| **Tek Pencere Terminal** | Kopyalama/yapıştırma bağlam menüsü ve çerçevesiz pencere tasarımı |
+| **Otomatik Yükseltme** | Windows'ta Administrator olmadan çalıştırılırsa otomatik yükseltme |
+| **Klasör Seçimi** | Sürükle-bırak veya bağlam menüsü ile başlangıç klasörü seçimi |
+| **Komut Paleti** | Yaygın CLI araçları için önceden tanımlanmış komut listesi |
+| **Sağ Tık Kısayolları** | Sık kullanılan komutlar için hızlı erişim |
+| **Çoklu AI Desteği** | Claude, Gemini, ChatGPT placeholder'ları hazır |
+| **Fallback Desteği** | `node-pty` yoksa graceful fallback |
+
+## Gereksinimler
+
+- **Node.js** 18+ (Electron 28)
+- **npm** (Node.js ile birlikte gelir)
+- **pnpm** (opsiyonel)
+- **Windows** test edildi; Linux/macOS çalışmalı (auto-elevate sadece Windows'ta)
+
+## Kurulum
+
 ```powershell
+# Bağımlılıkları yükle
 npm install
-npm start        # dev run
-# or
-npm run dev      # with --dev flag passed to electron
+
+# Geliştirme modunda çalıştır
+npm start
+
+# veya --dev flag ile
+npm run dev
 ```
 
-## Build (optional)
-```powershell
-npx electron-builder
-```
+## Kullanım
 
-## Kimi CLI integration
-Kimi Code CLI can be installed alongside and launched from the same terminal session.
+1. Uygulamayı başlatın
+2. Terminal penceresi otomatik açılır
+3. Başlangıç klasörünü seçin:
+   - Klasörü doğrudan pencereye sürükleyin
+   - Sağ tık > "Burada terminal aç" seçeneğini kullanın
+4. Komut paletini açmak için `Ctrl+Shift+P` kullanın
 
-Install or upgrade via `uv` (managed Python 3.13):
+## Kimi CLI Entegrasyonu
+
+Kimi Code CLI kurulumu ve kullanımı:
+
+### Kurulum
+
 ```powershell
+# uv ile kurulum (Python 3.13)
 uv tool install --python 3.13 kimi-cli
-# or keep it updated
+
+# Güncelleme
 uv tool upgrade kimi-cli --no-cache
 ```
-Ensure the uv tools bin directory is on PATH (uv writes to `%USERPROFILE%\.local\bin`). If PATH is missing, run:
+
+### PATH Ayarları
+
+`uv` araçlarının PATH'e eklendiğinden emin olun:
+
 ```powershell
-uv tool update-shell      # adds the bin path
+# PATH'e ekle
+uv tool update-shell
+
+# Elle eklemek için
 $env:PATH = "$HOME\.local\bin;" + $env:PATH
 ```
-Verify:
+
+### Doğrulama
+
 ```powershell
 kimi --version
 ```
-Key Kimi commands (see official docs):
-- `kimi login` / `kimi logout`
-- `kimi term` (Toad terminal UI)
-- `kimi web --open --port 8080` (Web UI)
-- Non-interactive: `kimi --prompt "your question" --print --output-format text`
-Important options include `--model`, `--work-dir`, `--add-dir`, `--continue/-C`, `--session/-S`, `--yolo` (auto-approve), and `--thinking`. Refer to the upstream reference for full option details.
 
-## Troubleshooting
-- If the terminal prints sequences like `5;41;47M...`, mouse reporting stayed enabled. Fix with:
-  ```powershell
-  echo "`e[?1000l`e[?1002l`e[?1003l`e[?1006l"
-  ```
-  or just open a new terminal tab.
-- If `kimi` is not found, confirm `%USERPROFILE%\.local\bin` is on PATH and re-run `uv tool update-shell`.
+### Temel Komutlar
 
-## Repository
-- `main.js`, `preload.js`, `renderer.js`, `index.html` define the Electron app.
-- `start.bat` runs Electron.
-- `package.json` scripts: `npm start`, `npm run dev`.
+| Komut | Açıklama |
+|-------|----------|
+| `kimi login` | Oturum aç |
+| `kimi logout` | Oturumu kapat |
+| `kimi term` | Toad terminal UI'ı aç |
+| `kimi web --open --port 8080` | Web arayüzünü aç |
 
-## License
-MIT (per `package.json`).
+### Etkileşimsiz Kullanım
+
+```powershell
+kimi --prompt "sorunuz" --print --output-format text
+```
+
+**Kullanışlı Seçenekler:**
+- `--model` - Model seçimi
+- `--work-dir` - Çalışma klasörü
+- `--add-dir` - Klasör ekleme
+- `--continue` / `-C` - Oturuma devam et
+- `--session` / `-S` - Oturum yönetimi
+- `--yolo` - Otomatik onay
+- `--thinking` - Düşünme sürecini göster
+
+## Klavye Kısayolları
+
+| Kısayol | Eylem |
+|---------|-------|
+| `Ctrl+Shift+P` | Komut paletini aç |
+| `Ctrl+C` | İptal/Kopyala |
+| `Ctrl+V` | Yapıştır |
+| `Ctrl+T` | Yeni sekme |
+| `Ctrl+W` | Sekmeyi kapat |
+| `Ctrl+L` | Temizle |
+
+## Derleme
+
+```powershell
+# Exe dosyası oluştur
+npx electron-builder
+
+# veya package.json'daki script'i kullan
+npm run build
+```
+
+## Sorun Gidermaid
+
+### Garip Karakterler Görünüyorsa
+
+Terminalde `5;41;47M...` gibi karakterler görünüyorsa, mouse reporting etkin kalmış demektir:
+
+```powershell
+echo "`e[?1000l`e[?1002l`e[?1003l`e[??1006l"
+```
+
+veya yeni bir sekme açın.
+
+### Kimi Bulunamıyorsa
+
+PATH'in doğru ayarlandığını kontrol edin:
+
+```powershell
+# PATH'i kontrol et
+$env:PATH -split ";"
+
+# .local\bin var mı kontrol et
+echo $HOME\.local\bin
+```
+
+Gerekirse tekrar çalıştırın:
+```powershell
+uv tool update-shell
+```
+
+### node-pty Hatası
+
+`node-pty` yüklenemezse, uygulama fallback modunda çalışır:
+
+```powershell
+# Native modülleri yeniden oluştur
+npm rebuild node-pty
+```
+
+## Proje Yapısı
+
+```
+CLI-BUS/
+├── main.js          # Electron ana süreç
+├── preload.js       # Ön yükleme betiği (güvenli köprü)
+├── renderer.js      # Renderer süreç mantığı
+├── index.html       # UI şablonu
+├── start.bat        # Başlatma betiği
+├── package.json     # Bağımlılıklar ve scriptler
+└── README.md        # Bu dosya
+```
+
+### package.json Scriptleri
+
+| Script | Açıklama |
+|--------|----------|
+| `npm start` | Uygulamayı başlat |
+| `npm run dev` | Geliştirme modunda çalıştır |
+| `npm run build` | Exe dosyası oluştur |
+
+## Katkıda Bulunma
+
+1. Fork edin
+2. Feature branch oluşturun (`git checkout -b feature/yeni-ozellik`)
+3. Değişikliklerinizi commit edin (`git commit -am 'Yeni özellik eklendi'`)
+4. Branch'i push edin (`git push origin feature/yeni-ozellik`)
+5. Pull Request oluşturun
+
+## Lisans
+
+MIT License - Detaylar için [LICENSE](LICENSE) dosyasına bakın.
