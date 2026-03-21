@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CLI BUS - Terminal Manager</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+    <link rel="stylesheet" href="tetris.css">
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Consolas&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -832,6 +833,7 @@
                     <div>
                         <button class="add-cli-btn" onclick="openAddModal()">+ Ekle</button>
                         <button class="scan-cli-btn" onclick="scanInstalledPackages()">🔍 Tara</button>
+                        <button class="tetris-toggle-btn" id="tetrisToggle" onclick="toggleTetris()" title="Tetris">🎮 Tetris</button>
                     </div>
                 </div>
                 <div class="cli-list" id="cliList"></div>
@@ -857,6 +859,31 @@
                         <button class="start-terminal-btn" onclick="startTerminal()">Terminali Başlat</button>
                     </div>
                     <div id="terminal" style="display: none;"></div>
+                    <div id="tetrisContainer">
+                        <div class="tetris-ui">
+                            <div class="tetris-canvas-wrapper">
+                                <canvas id="tetrisCanvas"></canvas>
+                                <div class="tetris-gameover" id="tetrisGameOver">
+                                    <span>GAME OVER</span>
+                                    <button class="tetris-btn" onclick="startTetris()" style="margin-top: 16px;">Try Again</button>
+                                </div>
+                            </div>
+                            <div class="tetris-info">
+                                <div class="tetris-score" id="tetrisScore">Score: 0</div>
+                                <div class="tetris-controls">
+                                    <div><span>Arrows</span> Move</div>
+                                    <div><span>Up</span> Rotate</div>
+                                    <div><span>Down</span> Fast Drop</div>
+                                    <div><span>P</span> Pause</div>
+                                </div>
+                                <div class="tetris-actions">
+                                    <button class="tetris-btn start" id="tetrisStartBtn" onclick="togglePauseTetris()">Pause</button>
+                                    <button class="tetris-btn" onclick="resetTetris()">Reset</button>
+                                    <button class="tetris-btn" onclick="toggleTetris()">Exit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </main>
         </div>
@@ -911,8 +938,18 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+    <script src="tetris.js"></script>
     <script>
-        const { ipcRenderer, clipboard } = require('electron');
+        let ipcRenderer, clipboard;
+        try {
+            const electron = require('electron');
+            ipcRenderer = electron.ipcRenderer;
+            clipboard = electron.clipboard;
+        } catch (e) {
+            console.warn("Electron not found, using mocks for web view");
+            ipcRenderer = { on: () => {}, send: () => {} };
+            clipboard = { readText: () => "", writeText: () => {} };
+        }
 
         // CLI List
         let cliList = JSON.parse(localStorage.getItem('cliList')) || [
@@ -934,6 +971,8 @@
         let shellActive = false;
         let currentShell = 'cmd';
         let yoloMode = JSON.parse(localStorage.getItem('yoloMode') || 'false');
+        let tetrisInstance = null;
+        let tetrisActive = false;
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
@@ -1616,6 +1655,108 @@
 
         function selectFolder() {
             ipcRenderer.send('select-folder');
+        }
+
+        // Tetris Integration
+        function toggleTetris() {
+            tetrisActive = !tetrisActive;
+            const container = document.getElementById('tetrisContainer');
+            const toggleBtn = document.getElementById('tetrisToggle');
+            const terminalEl = document.getElementById('terminal');
+            const emptyState = document.getElementById('emptyState');
+
+            if (tetrisActive) {
+                container.classList.add('active');
+                toggleBtn.classList.add('active');
+                if (terminalEl) terminalEl.style.display = 'none';
+                if (emptyState) emptyState.style.display = 'none';
+
+                if (!tetrisInstance) {
+                    const canvas = document.getElementById('tetrisCanvas');
+                    const score = document.getElementById('tetrisScore');
+                    tetrisInstance = new window.TetrisGame(canvas, score);
+                    tetrisInstance.onGameOver = () => {
+                        document.getElementById('tetrisGameOver').classList.add('active');
+                    };
+
+                    // Keyboard controls
+                    document.addEventListener('keydown', handleTetrisKeydown);
+                }
+                startTetris();
+                showNotification('Tetris Başlatıldı', 'success');
+            } else {
+                container.classList.remove('active');
+                toggleBtn.classList.remove('active');
+                if (terminalEl && shellActive) terminalEl.style.display = 'block';
+                if (emptyState && !shellActive) emptyState.style.display = 'flex';
+                stopTetris();
+            }
+        }
+
+        function handleTetrisKeydown(event) {
+            if (!tetrisActive || !tetrisInstance || tetrisInstance.gameOver) return;
+
+            if (event.keyCode === 37) { // Left
+                tetrisInstance.playerMove(-1);
+            } else if (event.keyCode === 39) { // Right
+                tetrisInstance.playerMove(1);
+            } else if (event.keyCode === 40) { // Down
+                tetrisInstance.playerDrop();
+            } else if (event.keyCode === 38) { // Up
+                tetrisInstance.playerRotate(1);
+            } else if (event.keyCode === 80) { // P
+                togglePauseTetris();
+            }
+
+            // Prevent scrolling when playing
+            if ([37, 38, 39, 40].includes(event.keyCode)) {
+                event.preventDefault();
+            }
+        }
+
+        function startTetris() {
+            if (tetrisInstance) {
+                document.getElementById('tetrisGameOver').classList.remove('active');
+                tetrisInstance.start();
+                updateTetrisPauseBtn();
+            }
+        }
+
+        function stopTetris() {
+            if (tetrisInstance) {
+                tetrisInstance.stop();
+            }
+        }
+
+        function togglePauseTetris() {
+            if (tetrisInstance) {
+                if (tetrisInstance.paused) {
+                    tetrisInstance.start();
+                } else {
+                    tetrisInstance.stop();
+                }
+                updateTetrisPauseBtn();
+            }
+        }
+
+        function updateTetrisPauseBtn() {
+            const btn = document.getElementById('tetrisStartBtn');
+            if (tetrisInstance.paused) {
+                btn.innerText = 'Resume';
+                btn.style.background = 'var(--accent-green)';
+            } else {
+                btn.innerText = 'Pause';
+                btn.style.background = 'var(--accent-blue)';
+            }
+        }
+
+        function resetTetris() {
+            if (tetrisInstance) {
+                document.getElementById('tetrisGameOver').classList.remove('active');
+                tetrisInstance.reset();
+                tetrisInstance.start();
+                updateTetrisPauseBtn();
+            }
         }
     </script>
 </body>
