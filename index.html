@@ -830,6 +830,7 @@
                 <div class="sidebar-header">
                     <span class="sidebar-title">CLI Yönetimi</span>
                     <div>
+                        <button class="scan-cli-btn" onclick="toggleSpaceQuest()" title="Space Quest">🚀</button>
                         <button class="add-cli-btn" onclick="openAddModal()">+ Ekle</button>
                         <button class="scan-cli-btn" onclick="scanInstalledPackages()">🔍 Tara</button>
                     </div>
@@ -857,6 +858,7 @@
                         <button class="start-terminal-btn" onclick="startTerminal()">Terminali Başlat</button>
                     </div>
                     <div id="terminal" style="display: none;"></div>
+                    <canvas id="spaceQuestCanvas" style="display: none; width: 100%; height: 100%;"></canvas>
                 </div>
             </main>
         </div>
@@ -911,6 +913,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+    <script src="space-quest.js"></script>
     <script>
         const { ipcRenderer, clipboard } = require('electron');
 
@@ -934,6 +937,7 @@
         let shellActive = false;
         let currentShell = 'cmd';
         let yoloMode = JSON.parse(localStorage.getItem('yoloMode') || 'false');
+        let spaceQuestGame = null;
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
@@ -1616,6 +1620,40 @@
 
         function selectFolder() {
             ipcRenderer.send('select-folder');
+        }
+
+        function toggleSpaceQuest() {
+            const canvas = document.getElementById('spaceQuestCanvas');
+            const terminalEl = document.getElementById('terminal');
+            const emptyState = document.getElementById('emptyState');
+            const terminalTitle = document.getElementById('terminalTitle');
+
+            if (!spaceQuestGame) {
+                spaceQuestGame = new SpaceQuest('spaceQuestCanvas');
+            }
+
+            if (canvas.style.display === 'none') {
+                // Show game
+                canvas.style.display = 'block';
+                terminalEl.style.display = 'none';
+                emptyState.style.display = 'none';
+                terminalTitle.textContent = 'Space Quest';
+                spaceQuestGame.start();
+                showNotification('Space Quest Başlatıldı 🚀', 'success');
+            } else {
+                // Hide game
+                canvas.style.display = 'none';
+                spaceQuestGame.stop();
+
+                if (shellActive) {
+                    terminalEl.style.display = 'block';
+                    setTerminalTitle();
+                } else {
+                    emptyState.style.display = 'flex';
+                    terminalTitle.textContent = 'Terminal';
+                }
+                showNotification('Terminale Dönüldü', 'success');
+            }
         }
     </script>
 </body>
